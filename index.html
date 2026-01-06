@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DataTrend // 14-Day Usage Analyst</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        .glass-card { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 font-sans min-h-screen">
+
+    <div class="max-w-5xl mx-auto px-4 py-12">
+        <header class="mb-12 text-center">
+            <h1 class="text-4xl font-extrabold tracking-tight text-indigo-600">Oracle_DataTrend</h1>
+            <p class="text-slate-500 mt-2">Professional 14-Day Data Consumption Analysis</p>
+        </header>
+
+        <div class="grid lg:grid-cols-3 gap-8">
+            <section class="lg:col-span-1 bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                <h2 class="text-lg font-bold mb-4 flex items-center">
+                    <span class="bg-indigo-100 text-indigo-600 p-2 rounded-lg mr-2">1</span> 
+                    Log Daily Usage (GB)
+                </h2>
+                <div id="input-container" class="space-y-3 h-[500px] overflow-y-auto pr-2">
+                    </div>
+                <button onclick="analyzeData()" class="w-full mt-6 bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 rounded-xl transition-all shadow-lg shadow-indigo-200">
+                    Run Analysis
+                </button>
+            </section>
+
+            <section class="lg:col-span-2 space-y-6">
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-4">
+                    <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+                        <p class="text-xs text-slate-500 uppercase font-bold">Total Usage</p>
+                        <p id="total-val" class="text-2xl font-mono font-bold text-indigo-600">0.00 GB</p>
+                    </div>
+                    <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+                        <p class="text-xs text-slate-500 uppercase font-bold">Daily Avg</p>
+                        <p id="avg-val" class="text-2xl font-mono font-bold text-emerald-600">0.00 GB</p>
+                    </div>
+                    <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm col-span-2 sm:col-span-1">
+                        <p class="text-xs text-slate-500 uppercase font-bold">30-Day Forecast</p>
+                        <p id="forecast-val" class="text-2xl font-mono font-bold text-orange-500">0.00 GB</p>
+                    </div>
+                </div>
+
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                    <canvas id="usageChart"></canvas>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <script>
+        const STATE = {
+            days: 14,
+            data: Array(14).fill(0),
+            chart: null
+        };
+
+        
+        const inputContainer = document.getElementById('input-container');
+        for (let i = 0; i < STATE.days; i++) {
+            inputContainer.innerHTML += `
+                <div class="flex items-center justify-between bg-slate-50 p-3 rounded-lg border border-slate-100">
+                    <label class="text-sm font-medium text-slate-600">Day ${i + 1}</label>
+                    <input type="number" step="0.1" value="0" 
+                        class="usage-input w-24 p-1 rounded border-slate-300 text-right font-mono focus:ring-2 focus:ring-indigo-500 outline-none"
+                        data-index="${i}">
+                </div>
+            `;
+        }
+
+        function analyzeData() {
+            
+            const inputs = document.querySelectorAll('.usage-input');
+            STATE.data = Array.from(inputs).map(input => parseFloat(input.value) || 0);
+
+            
+            const total = STATE.data.reduce((acc, val) => acc + val, 0);
+            const average = total / STATE.days;
+            const forecast = average * 30;
+
+            
+            document.getElementById('total-val').innerText = `${total.toFixed(2)} GB`;
+            document.getElementById('avg-val').innerText = `${average.toFixed(2)} GB`;
+            document.getElementById('forecast-val').innerText = `${forecast.toFixed(2)} GB`;
+
+            updateChart();
+        }
+
+        function updateChart() {
+            const ctx = document.getElementById('usageChart').getContext('2d');
+            
+            if (STATE.chart) STATE.chart.destroy();
+
+            STATE.chart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: Array.from({length: 14}, (_, i) => `D${i+1}`),
+                    datasets: [{
+                        label: 'Daily Usage (GB)',
+                        data: STATE.data,
+                        borderColor: '#4f46e5',
+                        backgroundColor: 'rgba(79, 70, 229, 0.1)',
+                        fill: true,
+                        tension: 0.4,
+                        borderWidth: 3,
+                        pointBackgroundColor: '#4f46e5'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { beginAtZero: true, grid: { color: '#f1f5f9' } },
+                        x: { grid: { display: false } }
+                    }
+                }
+            });
+        }
+
+        
+        analyzeData();
+    </script>
+</body>
+</html>
